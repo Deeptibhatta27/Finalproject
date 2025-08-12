@@ -1,4 +1,4 @@
-// File: /home/sakshamrimal/Invest/app/investor/dashboard/page.tsx
+// File: C:\Users\Dell\Desktop\invest.link\Invest\app\investor\dashboard\page.tsx
 import * as entry from '../../../../../app/investor/dashboard/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 
