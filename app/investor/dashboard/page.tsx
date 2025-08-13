@@ -259,6 +259,7 @@ export default function InvestorDashboardPage() {
   const [userName, setUserName] = useState('User'); // State for user's name
   const [selectedMessage, setSelectedMessage] = useState<typeof mockMessages[0] | null>(null); // State for selected message detail
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [replyText, setReplyText] = useState(''); // State for reply text
 
   // Mock profile data (replace with real data from authentication/backend)
   const [profileData, setProfileData] = useState({
@@ -465,6 +466,61 @@ export default function InvestorDashboardPage() {
     // You might want to show a success message or redirect
   };
 
+  // Handler for sending reply to messages
+  const handleSendReply = (messageId: string, replyText: string) => {
+    if (!replyText.trim()) {
+      alert("Please enter a reply message.");
+      return;
+    }
+    
+    // In a real application, you would send this reply to your backend here
+    console.log("Sending reply to message:", messageId, "Reply:", replyText);
+    alert("Reply sent successfully! (This is a mock send)");
+    
+    // Clear the reply text and close the message detail view
+    setSelectedMessage(null);
+  };
+
+  // Handler for settings actions
+  const handleSettingsAction = (action: string) => {
+    switch (action) {
+      case 'change_password':
+        alert("Password change form would open here. This is a mock implementation.");
+        break;
+      case 'two_factor':
+        alert("Two-factor authentication setup would open here. This is a mock implementation.");
+        break;
+      case 'login_history':
+        alert("Login history would be displayed here. This is a mock implementation.");
+        break;
+      case 'export_data':
+        alert("Data export would start here. This is a mock implementation.");
+        break;
+      case 'privacy_settings':
+        alert("Privacy settings panel would open here. This is a mock implementation.");
+        break;
+      case 'save_settings':
+        alert("Settings saved successfully! (This is a mock save)");
+        break;
+      default:
+        break;
+    }
+  };
+
+  // Test backend connection
+  const testBackendConnection = async () => {
+    try {
+      const response = await fetch('http://localhost:8000/api/accounts/');
+      if (response.ok) {
+        alert('✅ Backend connected successfully! Django API is working.');
+      } else {
+        alert('❌ Backend connection failed. Status: ' + response.status);
+      }
+    } catch (error) {
+      alert('❌ Backend connection error: ' + error);
+    }
+  };
+
   const handleLogout = () => {
     localStorage.removeItem('authToken');
     router.push('/');
@@ -483,17 +539,41 @@ export default function InvestorDashboardPage() {
                 </span>
                 <p className="text-gray-600 ml-2">Here's your investment portfolio overview</p>
               </div>
-              <button
-                onClick={() => setActiveLink('Opportunities')}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-full flex items-center shadow-lg transition-all"
-              >
-                <MdLightbulbOutline className="mr-2 text-xl" />
-                Browse Opportunities
-              </button>
+                            <div className="flex space-x-4">
+                <button
+                  onClick={testBackendConnection}
+                  className="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-full flex items-center shadow-lg transition-all"
+                >
+                  <MdDashboard className="mr-2 text-xl" />
+                  Test Backend
+                </button>
+                <button
+                  onClick={() => {
+                    // In a real app, this would refresh the dashboard data
+                    alert("Refreshing dashboard data... (This is a mock refresh)");
+                  }}
+                  className="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-full flex items-center shadow-lg transition-all"
+                >
+                  <MdDashboard className="mr-2 text-xl" />
+                  Refresh
+                </button>
+                <button
+                  onClick={() => setActiveLink('Opportunities')}
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-full flex items-center shadow-lg transition-all"
+                >
+                  <MdLightbulbOutline className="mr-2 text-xl" />
+                  Browse Opportunities
+                </button>
+              </div>
             </header>
 
             <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              <div className="bg-white p-6 rounded-lg shadow-md">
+              <div 
+                className="bg-white p-6 rounded-lg shadow-md cursor-pointer hover:shadow-lg transition-all hover:scale-105"
+                onClick={() => {
+                  alert("Total Invested: $2.4M\nBreakdown:\n- TechFlowAI: $500K\n- HealthCore: $300K\n- FinanceHub: $200K\n- EcoTrade: $400K\n- DataSync Pro: $600K\n- Other: $400K");
+                }}
+              >
                 <div className="flex items-center mb-2">
                   <div className="bg-blue-100 rounded-lg p-3 mr-3">
                     <FaHandHoldingDollar className="text-blue-600 text-3xl" />
@@ -506,7 +586,12 @@ export default function InvestorDashboardPage() {
                 </div>
               </div>
 
-              <div className="bg-white p-6 rounded-lg shadow-md">
+              <div 
+                className="bg-white p-6 rounded-lg shadow-md cursor-pointer hover:shadow-lg transition-all hover:scale-105"
+                onClick={() => {
+                  alert("Portfolio Value: $3.1M\nCurrent Performance:\n- Total Gain: $700K\n- Best Performer: TechFlowAI (+140%)\n- Worst Performer: FinanceHub (-10%)\n- Average ROI: +45.8%");
+                }}
+              >
                 <div className="flex items-center mb-2">
                   <div className="bg-green-100 rounded-lg p-3 mr-3">
                     <FaChartLine className="text-green-600 text-3xl" />
@@ -519,7 +604,12 @@ export default function InvestorDashboardPage() {
                 </div>
               </div>
 
-              <div className="bg-white p-6 rounded-lg shadow-md">
+              <div 
+                className="bg-white p-6 rounded-lg shadow-md cursor-pointer hover:shadow-lg transition-all hover:scale-105"
+                onClick={() => {
+                  alert("Active Investments: 24\nStatus Breakdown:\n- Performing Well: 18\n- Review Required: 4\n- Exit Opportunity: 2\n\nClick 'Portfolio' tab for detailed view");
+                }}
+              >
                 <div className="flex items-center mb-2">
                   <div className="bg-purple-100 rounded-lg p-3 mr-3">
                     <FaBuilding className="text-purple-600 text-3xl" />
@@ -532,7 +622,12 @@ export default function InvestorDashboardPage() {
                 </div>
               </div>
 
-              <div className="bg-white p-6 rounded-lg shadow-md">
+              <div 
+                className="bg-white p-6 rounded-lg shadow-md cursor-pointer hover:shadow-lg transition-all hover:scale-105"
+                onClick={() => {
+                  alert("Internal Rate of Return: 32.4%\nIRR Breakdown:\n- TechFlowAI: 45.2%\n- HealthCore: 38.1%\n- FinanceHub: 12.3%\n- EcoTrade: 28.7%\n- DataSync Pro: 41.9%\n\nIndustry Average: 18.6%");
+                }}
+              >
                 <div className="flex items-center mb-2">
                   <div className="bg-orange-100 rounded-lg p-3 mr-3">
                     <FaArrowTrendUp className="text-orange-600 text-3xl" />
@@ -620,6 +715,57 @@ export default function InvestorDashboardPage() {
             <p className="text-lg text-gray-600 mb-8 text-center max-w-3xl mx-auto">
               Discover a curated list of innovative startups actively seeking investment.
             </p>
+            
+            {/* Search and Filter Section */}
+            <div className="max-w-4xl mx-auto mb-8">
+              <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Search Companies</label>
+                    <input
+                      type="text"
+                      placeholder="Search by company name or industry..."
+                      className="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                      onChange={(e) => {
+                        // In a real app, this would filter opportunities
+                        console.log("Searching for:", e.target.value);
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Investment Stage</label>
+                    <select className="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                      <option value="">All Stages</option>
+                      <option value="Seed">Seed</option>
+                      <option value="Series A">Series A</option>
+                      <option value="Series B">Series B</option>
+                      <option value="Series C">Series C</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Industry</label>
+                    <select className="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
+                      <option value="">All Industries</option>
+                      <option value="AI/ML">AI/ML</option>
+                      <option value="HealthTech">HealthTech</option>
+                      <option value="FinTech">FinTech</option>
+                      <option value="EdTech">EdTech</option>
+                      <option value="CleanTech">CleanTech</option>
+                      <option value="AgriTech">AgriTech</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="mt-4 flex justify-end">
+                  <button 
+                    onClick={() => alert("Filters applied! (This is a mock implementation)")}
+                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-full transition-colors"
+                  >
+                    Apply Filters
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {mockOpportunities.map((opportunity, index) => (
                 <OpportunityCard key={index} {...opportunity} />
@@ -649,14 +795,19 @@ export default function InvestorDashboardPage() {
                 <div className="border-t border-gray-200 pt-4 mt-4">
                   <p className="text-gray-800 leading-relaxed">{selectedMessage.fullMessage}</p>
                 </div>
-                {/* Placeholder for reply/actions */}
+                {/* Reply section */}
                 <div className="mt-6 pt-4 border-t border-gray-200">
                   <textarea
                     className="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
                     rows={4}
                     placeholder="Type your reply here..."
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
                   ></textarea>
-                  <button className="mt-3 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 rounded-full shadow-md transition-all">
+                  <button 
+                    onClick={() => handleSendReply(selectedMessage.id, replyText)}
+                    className="mt-3 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 rounded-full shadow-md transition-all"
+                  >
                     Send Reply
                   </button>
                 </div>
@@ -789,7 +940,107 @@ export default function InvestorDashboardPage() {
           </div>
         );
       case 'Settings':
-        return <div className="text-gray-700 text-center py-20">Settings content goes here.</div>;
+        return (
+          <div className="py-8 px-4">
+            <h2 className="text-4xl font-bold text-gray-900 mb-6 text-center">Settings</h2>
+            <p className="text-lg text-gray-600 mb-8 text-center max-w-3xl mx-auto">
+              Configure your account preferences and notification settings.
+            </p>
+
+            <div className="bg-white p-8 rounded-lg shadow-md max-w-4xl mx-auto border border-gray-200">
+              <h3 className="text-2xl font-semibold text-gray-900 mb-6">Notification Preferences</h3>
+              <div className="space-y-4 mb-8">
+                <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+                  <div>
+                    <h4 className="font-medium text-gray-900">Email Notifications</h4>
+                    <p className="text-sm text-gray-600">Receive updates about your investments via email</p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" defaultChecked className="sr-only peer" />
+                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                  </label>
+                </div>
+
+                <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+                  <div>
+                    <h4 className="font-medium text-gray-900">SMS Notifications</h4>
+                    <p className="text-sm text-gray-600">Receive urgent alerts via SMS</p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" className="sr-only peer" />
+                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                  </label>
+                </div>
+
+                <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+                  <div>
+                    <h4 className="font-medium text-gray-900">Investment Alerts</h4>
+                    <p className="text-sm text-gray-600">Get notified about new opportunities and portfolio updates</p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" defaultChecked className="sr-only peer" />
+                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                  </label>
+                </div>
+              </div>
+
+              <h3 className="text-2xl font-semibold text-gray-900 mb-6">Account Security</h3>
+              <div className="space-y-4 mb-8">
+                <button 
+                  onClick={() => handleSettingsAction('change_password')}
+                  className="w-full p-4 border border-gray-200 rounded-lg text-left hover:bg-gray-50 transition-colors"
+                >
+                  <h4 className="font-medium text-gray-900">Change Password</h4>
+                  <p className="text-sm text-gray-600">Update your account password</p>
+                </button>
+
+                <button 
+                  onClick={() => handleSettingsAction('two_factor')}
+                  className="w-full p-4 border border-gray-200 rounded-lg text-left hover:bg-gray-50 transition-colors"
+                >
+                  <h4 className="font-medium text-gray-900">Two-Factor Authentication</h4>
+                  <p className="text-sm text-gray-600">Enable additional security for your account</p>
+                </button>
+
+                <button 
+                  onClick={() => handleSettingsAction('login_history')}
+                  className="w-full p-4 border border-gray-200 rounded-lg text-left hover:bg-gray-50 transition-colors"
+                >
+                  <h4 className="font-medium text-gray-900">Login History</h4>
+                  <p className="text-sm text-gray-600">View recent login activity</p>
+                </button>
+              </div>
+
+              <h3 className="text-2xl font-semibold text-gray-900 mb-6">Data & Privacy</h3>
+              <div className="space-y-4 mb-8">
+                <button 
+                  onClick={() => handleSettingsAction('export_data')}
+                  className="w-full p-4 border border-gray-200 rounded-lg text-left hover:bg-gray-50 transition-colors"
+                >
+                  <h4 className="font-medium text-gray-900">Export Data</h4>
+                  <p className="text-sm text-gray-600">Download your investment data</p>
+                </button>
+
+                <button 
+                  onClick={() => handleSettingsAction('privacy_settings')}
+                  className="w-full p-4 border border-gray-600 rounded-lg text-left hover:bg-gray-50 transition-colors"
+                >
+                  <h4 className="font-medium text-gray-900">Privacy Settings</h4>
+                  <p className="text-sm text-gray-600">Manage your privacy preferences</p>
+                </button>
+              </div>
+
+              <div className="flex justify-end pt-6 border-t border-gray-200">
+                <button 
+                  onClick={() => handleSettingsAction('save_settings')}
+                  className="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-colors font-medium"
+                >
+                  Save Settings
+                </button>
+              </div>
+            </div>
+          </div>
+        );
       default:
         return null;
     }
@@ -827,7 +1078,11 @@ export default function InvestorDashboardPage() {
               </a>
             </li>
             <li className={`mb-2 rounded-lg ${activeLink === 'Messages' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
-              <a href="#" className="flex items-center p-3 text-white" onClick={() => { setActiveLink('Messages'); setSelectedMessage(null); }}> {/* Reset selected message */}
+              <a href="#" className="flex items-center p-3 text-white" onClick={() => { 
+                setActiveLink('Messages'); 
+                setSelectedMessage(null); 
+                setReplyText(''); 
+              }}> {/* Reset selected message and reply text */}
                 <MdOutlineMail className="mr-3 text-2xl" />
                 Messages
               </a>

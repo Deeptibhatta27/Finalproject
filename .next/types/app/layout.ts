@@ -1,4 +1,4 @@
-// File: C:\Users\Dell\Desktop\invest.link\Invest\app\layout.tsx
+// File: C:\Users\Guest acc\Desktop\Finalproject\app\layout.tsx
 import * as entry from '../../../app/layout.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

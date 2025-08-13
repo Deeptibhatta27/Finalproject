@@ -1,7 +1,4 @@
 {
-  "/page": "app/page.js",
-  "/login/page": "app/login/page.js",
-  "/matching/page": "app/matching/page.js",
-  "/investor/dashboard/page": "app/investor/dashboard/page.js",
-  "/startup/dashboard/page": "app/startup/dashboard/page.js"
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/page": "app/page.js"
 }

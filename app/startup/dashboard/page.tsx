@@ -21,6 +21,7 @@ import {
   MdFileUpload,
   MdAttachFile,
   MdSend,
+  MdClose,
 } from 'react-icons/md';
 import {
   FaHandHoldingDollar,
@@ -29,6 +30,9 @@ import {
   FaEye,
 } from 'react-icons/fa6';
 import ConfirmLogoutModal from '../../components/ConfirmLogoutModal';
+import FileUpload from '../../components/FileUpload';
+import AddInvestorModal from '../../components/AddInvestorModal';
+import AddFundingRoundModal from '../../components/AddFundingRoundModal';
 
 export default function StartupDashboardPage() {
   const [activeLink, setActiveLink] = useState('Dashboard');
@@ -42,6 +46,32 @@ export default function StartupDashboardPage() {
   const [selectedMessage, setSelectedMessage] = useState<number | null>(null);
   const [newMessage, setNewMessage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  
+  // Modal states
+  const [showAddInvestorModal, setShowAddInvestorModal] = useState(false);
+  const [showAddFundingModal, setShowAddFundingModal] = useState(false);
+  
+  // Data states
+  const [investors, setInvestors] = useState([
+    { name: 'Tech Ventures', type: 'VC Firm', contact: '2 days ago', status: 'Interested' },
+    { name: 'Angel Group', type: 'Angel Network', contact: '1 week ago', status: 'Reviewing' },
+    { name: 'Capital Partners', type: 'PE Firm', contact: '3 weeks ago', status: 'Follow-up' },
+    { name: 'Seed Fund', type: 'Micro VC', contact: '1 month ago', status: 'Not Interested' },
+  ]);
+  
+  const [fundingRounds, setFundingRounds] = useState([
+    { title: 'Seed Round', amount: '$500K', progress: '85%', status: 'Active', investors: 12 },
+    { title: 'Series A', amount: '$2M', progress: '30%', status: 'Planning', investors: 3 },
+    { title: 'Pre-Seed', amount: '$250K', progress: '100%', status: 'Completed', investors: 5 },
+  ]);
+  
+  const [pitchDeckFiles, setPitchDeckFiles] = useState([
+    { name: 'Startup_Pitch_Deck_v3.2.pdf', date: '2 weeks ago', size: '12.4 MB', url: '#' },
+    { name: 'Startup_Pitch_Deck_v3.1.pdf', date: '1 month ago', size: '12.1 MB', url: '#' },
+    { name: 'Startup_Pitch_Deck_v3.0.pdf', date: '2 months ago', size: '11.8 MB', url: '#' },
+    { name: 'Startup_Pitch_Deck_v2.9.pdf', date: '3 months ago', size: '11.5 MB', url: '#' },
+  ]);
+  
   const router = useRouter();
 
   useEffect(() => {
@@ -92,6 +122,66 @@ export default function StartupDashboardPage() {
     }
   };
 
+  // Handler functions for modals and actions
+  const handleAddInvestor = (investorData: any) => {
+    const newInvestor = {
+      name: investorData.company,
+      type: investorData.type,
+      contact: 'Just now',
+      status: 'New Contact'
+    };
+    setInvestors([newInvestor, ...investors]);
+    alert(`Investor ${investorData.name} from ${investorData.company} added successfully!`);
+  };
+
+  const handleAddFundingRound = (fundingData: any) => {
+    const newRound = {
+      title: fundingData.title,
+      amount: fundingData.targetAmount,
+      progress: '0%',
+      status: fundingData.status,
+      investors: 0
+    };
+    setFundingRounds([newRound, ...fundingRounds]);
+    alert(`Funding round "${fundingData.title}" created successfully!`);
+  };
+
+  const handleFileUpload = (file: File) => {
+    const newFile = {
+      name: file.name,
+      date: 'Just now',
+      size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+      url: URL.createObjectURL(file)
+    };
+    setPitchDeckFiles([newFile, ...pitchDeckFiles]);
+    alert(`File "${file.name}" uploaded successfully!`);
+  };
+
+  const handleFileDelete = (fileName: string) => {
+    setPitchDeckFiles(prev => prev.filter(file => file.name !== fileName));
+    alert(`File "${fileName}" deleted successfully!`);
+  };
+
+  const handleFileDownload = (fileName: string) => {
+    alert(`Downloading "${fileName}"... (This would trigger a real download in production)`);
+  };
+
+  const handleFilePreview = (fileName: string) => {
+    alert(`Previewing "${fileName}"... (This would open a preview in production)`);
+  };
+
+  const handleBrowseInvestors = () => {
+    alert('Opening investor directory... (This would navigate to investor listings)');
+  };
+
+  const handleViewDetails = (type: string, data: any) => {
+    alert(`Viewing details for ${type}: ${data.title || data.name}`);
+  };
+
+  const handleSearch = (query: string) => {
+    alert(`Searching for: ${query}`);
+  };
+
   const renderContent = () => {
     if (isLoading) {
       return <div className="flex items-center justify-center h-64">Loading...</div>;
@@ -113,13 +203,17 @@ export default function StartupDashboardPage() {
                     type="text"
                     placeholder="Search..."
                     className="pl-10 pr-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    onChange={(e) => handleSearch(e.target.value)}
                   />
                 </div>
                 <button className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 relative">
                   <MdNotificationsNone className="text-xl" />
                   <span className="absolute top-0 right-0 h-2 w-2 rounded-full bg-red-500"></span>
                 </button>
-                <button className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-full flex items-center gap-2 shadow-md transition-all">
+                <button 
+                  onClick={handleBrowseInvestors}
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-full flex items-center gap-2 shadow-md transition-all"
+                >
                   <MdPeopleOutline className="text-xl" />
                   Browse Investors
                 </button>
@@ -128,12 +222,16 @@ export default function StartupDashboardPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {[
-                { icon: <FaHandHoldingDollar className="text-green-600 text-2xl" />, title: "Funds Raised", value: "$780K", change: "+$130K this month", bg: "bg-green-50" },
-                { icon: <FaTag className="text-blue-600 text-2xl" />, title: "Funding Goal", value: "$1M", change: "78% completed", bg: "bg-blue-50" },
-                { icon: <FaUsers className="text-purple-600 text-2xl" />, title: "Interested Investors", value: "47", change: "+12 this week", bg: "bg-purple-50" },
-                { icon: <FaEye className="text-orange-600 text-2xl" />, title: "Pitch Views", value: "342", change: "+28%", bg: "bg-orange-50" }
+                { icon: <FaHandHoldingDollar className="text-green-600 text-2xl" />, title: "Funds Raised", value: "$780K", change: "+$130K this month", bg: "bg-green-50", details: "Breakdown: Seed Round ($500K), Pre-Seed ($250K), Other ($30K)" },
+                { icon: <FaTag className="text-blue-600 text-2xl" />, title: "Funding Goal", value: "$1M", change: "78% completed", bg: "bg-blue-50", details: "Target: $1M for Series A round. Current progress: 78% complete" },
+                { icon: <FaUsers className="text-purple-600 text-2xl" />, title: "Interested Investors", value: "47", change: "+12 this week", bg: "bg-purple-50", details: "47 investors showing interest. 12 new this week, 35 from previous weeks" },
+                { icon: <FaEye className="text-orange-600 text-2xl" />, title: "Pitch Views", value: "342", change: "+28%", bg: "bg-orange-50", details: "342 total pitch deck views. 28% increase from last month" }
               ].map((stat, index) => (
-                <div key={index} className={`${stat.bg} p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow`}>
+                <div 
+                  key={index} 
+                  className={`${stat.bg} p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer hover:scale-105`}
+                  onClick={() => alert(`${stat.title}: ${stat.value}\n${stat.change}\n\nDetails:\n${stat.details}`)}
+                >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-4">
                       <div className="p-3 bg-white rounded-lg shadow-xs">{stat.icon}</div>
@@ -154,7 +252,10 @@ export default function StartupDashboardPage() {
               <div className="bg-white p-6 rounded-xl shadow-sm">
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="text-lg font-semibold text-gray-800">Funding Progress</h3>
-                  <button className="text-sm text-blue-600 flex items-center gap-1 hover:underline">
+                  <button 
+                    onClick={() => handleViewDetails('funding progress', { title: 'Funding Progress' })}
+                    className="text-sm text-blue-600 flex items-center gap-1 hover:underline"
+                  >
                     View details <MdChevronRight />
                   </button>
                 </div>
@@ -169,7 +270,10 @@ export default function StartupDashboardPage() {
               <div className="bg-white p-6 rounded-xl shadow-sm">
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="text-lg font-semibold text-gray-800">Investor Engagement</h3>
-                  <button className="text-sm text-blue-600 flex items-center gap-1 hover:underline">
+                  <button 
+                    onClick={() => handleViewDetails('investor engagement', { title: 'Investor Engagement' })}
+                    className="text-sm text-blue-600 flex items-center gap-1 hover:underline"
+                  >
                     View details <MdChevronRight />
                   </button>
                 </div>
@@ -185,7 +289,12 @@ export default function StartupDashboardPage() {
             <div className="bg-white p-6 rounded-xl shadow-sm">
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-lg font-semibold text-gray-800">Recent Activity</h3>
-                <button className="text-sm text-blue-600 hover:underline">View all</button>
+                <button 
+                  onClick={() => alert('Opening full activity log...')}
+                  className="text-sm text-blue-600 hover:underline"
+                >
+                  View all
+                </button>
               </div>
               <div className="space-y-4">
                 {[1, 2, 3].map((item) => (
@@ -201,7 +310,12 @@ export default function StartupDashboardPage() {
                         {item === 1 ? "2 hours ago" : item === 2 ? "Yesterday" : "3 days ago"}
                       </p>
                     </div>
-                    <button className="text-blue-600 text-sm font-medium hover:underline">View</button>
+                    <button 
+                      onClick={() => alert(`Viewing details for ${["Tech Ventures", "Capital Partners", "Angel Group"][item-1]} interest`)}
+                      className="text-blue-600 text-sm font-medium hover:underline"
+                    >
+                      View
+                    </button>
                   </div>
                 ))}
               </div>
@@ -217,7 +331,10 @@ export default function StartupDashboardPage() {
                 <h1 className="text-2xl font-bold text-gray-800">Investor Network</h1>
                 <p className="text-gray-500">Connect with potential investors</p>
               </div>
-              <button className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 shadow-md transition-all">
+              <button 
+                onClick={() => setShowAddInvestorModal(true)}
+                className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 shadow-md transition-all"
+              >
                 <MdAdd className="text-xl" />
                 Add New Contact
               </button>
@@ -231,12 +348,7 @@ export default function StartupDashboardPage() {
                 <div className="col-span-2 p-4">Status</div>
               </div>
 
-              {[
-                { name: 'Tech Ventures', type: 'VC Firm', contact: '2 days ago', status: 'Interested' },
-                { name: 'Angel Group', type: 'Angel Network', contact: '1 week ago', status: 'Reviewing' },
-                { name: 'Capital Partners', type: 'PE Firm', contact: '3 weeks ago', status: 'Follow-up' },
-                { name: 'Seed Fund', type: 'Micro VC', contact: '1 month ago', status: 'Not Interested' },
-              ].map((investor, index) => (
+              {investors.map((investor, index) => (
                 <div key={index} className="grid grid-cols-12 border-b border-gray-100 hover:bg-gray-50 transition-colors">
                   <div className="col-span-4 p-4 font-medium">{investor.name}</div>
                   <div className="col-span-3 p-4 text-gray-600">{investor.type}</div>
@@ -265,18 +377,17 @@ export default function StartupDashboardPage() {
                 <h1 className="text-2xl font-bold text-gray-800">Funding Rounds</h1>
                 <p className="text-gray-500">Manage your funding activities</p>
               </div>
-              <button className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 shadow-md transition-all">
+              <button 
+                onClick={() => setShowAddFundingModal(true)}
+                className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 shadow-md transition-all"
+              >
                 <MdAdd className="text-xl" />
                 New Round
               </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                { title: 'Seed Round', amount: '$500K', progress: '85%', status: 'Active', investors: 12 },
-                { title: 'Series A', amount: '$2M', progress: '30%', status: 'Planning', investors: 3 },
-                { title: 'Pre-Seed', amount: '$250K', progress: '100%', status: 'Completed', investors: 5 },
-              ].map((round, index) => (
+              {fundingRounds.map((round, index) => (
                 <div key={index} className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex justify-between items-start mb-4">
                     <h3 className="text-lg font-bold text-gray-800">{round.title}</h3>
@@ -304,7 +415,12 @@ export default function StartupDashboardPage() {
                   </div>
                   <div className="flex justify-between text-sm text-gray-600">
                     <span>{round.investors} investors</span>
-                    <button className="text-blue-600 hover:underline">View details</button>
+                    <button 
+                      onClick={() => handleViewDetails('funding round', round)}
+                      className="text-blue-600 hover:underline"
+                    >
+                      View details
+                    </button>
                   </div>
                 </div>
               ))}
@@ -320,58 +436,56 @@ export default function StartupDashboardPage() {
                 <h1 className="text-2xl font-bold text-gray-800">Pitch Deck</h1>
                 <p className="text-gray-500">Manage your investor presentation</p>
               </div>
-              <button className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 shadow-md transition-all">
-                <MdFileUpload className="text-xl" />
-                Upload New Version
-              </button>
+
             </div>
 
-            <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-              <div className="p-6 border-b border-gray-200">
-                <h3 className="font-medium text-gray-800 mb-2">Current Version</h3>
-                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <MdAttachFile className="text-2xl text-blue-500" />
-                    <div>
-                      <p className="font-medium">Startup_Pitch_Deck_v3.2.pdf</p>
-                      <p className="text-sm text-gray-500">Uploaded 2 weeks ago • 12.4 MB</p>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <button className="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors">
-                      Preview
-                    </button>
-                    <button className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors">
-                      Download
-                    </button>
-                  </div>
-                </div>
-              </div>
+            {/* File Upload Component */}
+            <FileUpload
+              onFileUpload={handleFileUpload}
+              onFileDelete={handleFileDelete}
+              onFileDownload={handleFileDownload}
+              onFilePreview={handleFilePreview}
+              acceptedTypes={['.pdf', '.ppt', '.pptx', '.doc', '.docx']}
+              maxSize={50}
+              placeholder="Upload your pitch deck"
+              className="bg-white p-6 rounded-xl shadow-sm"
+            />
 
-              <div className="p-6">
-                <h3 className="font-medium text-gray-800 mb-4">Previous Versions</h3>
-                <div className="space-y-3">
-                  {[
-                    { name: 'Startup_Pitch_Deck_v3.1.pdf', date: '1 month ago', size: '12.1 MB' },
-                    { name: 'Startup_Pitch_Deck_v3.0.pdf', date: '2 months ago', size: '11.8 MB' },
-                    { name: 'Startup_Pitch_Deck_v2.9.pdf', date: '3 months ago', size: '11.5 MB' },
-                  ].map((file, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg transition-colors">
-                      <div className="flex items-center gap-3">
-                        <MdAttachFile className="text-xl text-gray-400" />
-                        <div>
-                          <p className="text-gray-700">{file.name}</p>
-                          <p className="text-sm text-gray-500">{file.date} • {file.size}</p>
+            {/* Existing Files */}
+            {pitchDeckFiles.length > 0 && (
+              <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div className="p-6 border-b border-gray-200">
+                  <h3 className="font-medium text-gray-800 mb-4">Previous Versions</h3>
+                  <div className="space-y-3">
+                    {pitchDeckFiles.map((file, index) => (
+                      <div key={index} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg transition-colors">
+                        <div className="flex items-center gap-3">
+                          <MdAttachFile className="text-xl text-gray-400" />
+                          <div>
+                            <p className="text-gray-700">{file.name}</p>
+                            <p className="text-sm text-gray-500">{file.date} • {file.size}</p>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <button 
+                            onClick={() => handleFilePreview(file.name)}
+                            className="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors"
+                          >
+                            Preview
+                          </button>
+                          <button 
+                            onClick={() => handleFileDownload(file.name)}
+                            className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors"
+                          >
+                            Download
+                          </button>
                         </div>
                       </div>
-                      <button className="text-blue-600 hover:underline text-sm font-medium">
-                        Download
-                      </button>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
         );
 
@@ -383,7 +497,10 @@ export default function StartupDashboardPage() {
                 <h1 className="text-2xl font-bold text-gray-800">Messages</h1>
                 <p className="text-gray-500">Communicate with investors</p>
               </div>
-              <button className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 shadow-md transition-all">
+              <button 
+                onClick={() => alert('Opening new message composer... (This would open a message form in production)')}
+                className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 shadow-md transition-all"
+              >
                 <MdAdd className="text-xl" />
                 New Message
               </button>
@@ -564,7 +681,10 @@ export default function StartupDashboardPage() {
 
               <div className="p-6">
                 <div className="flex justify-end">
-                  <button className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg shadow-md transition-all">
+                  <button 
+                    onClick={() => alert('Profile changes saved successfully! (This would update the backend in production)')}
+                    className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg shadow-md transition-all"
+                  >
                     Save Changes
                   </button>
                 </div>
@@ -632,7 +752,10 @@ export default function StartupDashboardPage() {
                   <button className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors">
                     Cancel
                   </button>
-                  <button className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg shadow-md transition-all">
+                  <button 
+                    onClick={() => alert('Settings saved successfully! (This would update the backend in production)')}
+                    className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg shadow-md transition-all"
+                  >
                     Save Settings
                   </button>
                 </div>
@@ -720,6 +843,20 @@ export default function StartupDashboardPage() {
             setShowLogoutModal(false);
             handleLogout();
           }}
+        />
+
+        {/* Add Investor Modal */}
+        <AddInvestorModal
+          isOpen={showAddInvestorModal}
+          onClose={() => setShowAddInvestorModal(false)}
+          onAdd={handleAddInvestor}
+        />
+
+        {/* Add Funding Round Modal */}
+        <AddFundingRoundModal
+          isOpen={showAddFundingModal}
+          onClose={() => setShowAddFundingModal(false)}
+          onAdd={handleAddFundingRound}
         />
       </main>
     </div>
