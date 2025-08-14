@@ -3,6 +3,7 @@
 
 import React, { useState, useRef } from 'react';
 import { MdFileUpload, MdAttachFile, MdDelete, MdDownload, MdVisibility } from 'react-icons/md';
+import { uploadFile } from '../config/api';
 
 interface FileUploadProps {
   onFileUpload: (file: File) => void;
@@ -13,6 +14,7 @@ interface FileUploadProps {
   maxSize?: number; // in MB
   placeholder?: string;
   className?: string;
+  uploadEndpoint?: string;
 }
 
 interface UploadedFile {
@@ -21,6 +23,7 @@ interface UploadedFile {
   type: string;
   uploadDate: Date;
   url?: string;
+  id?: string;
 }
 
 const FileUpload: React.FC<FileUploadProps> = ({
@@ -31,12 +34,14 @@ const FileUpload: React.FC<FileUploadProps> = ({
   acceptedTypes = ['.pdf', '.ppt', '.pptx', '.doc', '.docx'],
   maxSize = 50, // 50MB default
   placeholder = "Upload your pitch deck",
-  className = ""
+  className = "",
+  uploadEndpoint = "/api/upload" // Default endpoint
 }) => {
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -70,63 +75,89 @@ const FileUpload: React.FC<FileUploadProps> = ({
     // Validate file type
     const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
     if (!acceptedTypes.includes(fileExtension)) {
-      alert(`Invalid file type. Please upload: ${acceptedTypes.join(', ')}`);
+      setUploadError(`Invalid file type. Please upload: ${acceptedTypes.join(', ')}`);
+      setTimeout(() => setUploadError(null), 5000);
       return;
     }
 
     // Validate file size
     if (file.size > maxSize * 1024 * 1024) {
-      alert(`File too large. Maximum size: ${maxSize}MB`);
+      setUploadError(`File too large. Maximum size: ${maxSize}MB`);
+      setTimeout(() => setUploadError(null), 5000);
       return;
     }
 
     setIsUploading(true);
     setUploadProgress(0);
-
-    // Simulate upload progress
-    const progressInterval = setInterval(() => {
-      setUploadProgress(prev => {
-        if (prev >= 90) {
-          clearInterval(progressInterval);
-          return 90;
-        }
-        return prev + 10;
-      });
-    }, 100);
+    setUploadError(null);
 
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
+      // Simulate upload progress for better UX
+      const progressInterval = setInterval(() => {
+        setUploadProgress(prev => {
+          if (prev >= 90) {
+            clearInterval(progressInterval);
+            return 90;
+          }
+          return prev + 10;
+        });
+      }, 100);
+
+      // Make actual API call to backend
+      const response = await uploadFile(uploadEndpoint, file, (progress) => {
+        setUploadProgress(progress);
+      });
+
+      // Clear progress interval
+      clearInterval(progressInterval);
+      setUploadProgress(100);
+
+      // Create new file object with backend response data
       const newFile: UploadedFile = {
         name: file.name,
         size: file.size,
         type: file.type,
         uploadDate: new Date(),
-        url: URL.createObjectURL(file)
+        url: response.fileUrl || URL.createObjectURL(file), // Use backend URL if available
+        id: response.fileId || `file_${Date.now()}` // Use backend ID if available
       };
 
       setUploadedFiles(prev => [newFile, ...prev]);
       onFileUpload(file);
       
-      setUploadProgress(100);
+      // Reset progress after a moment
       setTimeout(() => setUploadProgress(0), 1000);
       
       // Clear file input
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
+
+      // Show success message
+      setUploadError(null);
+
     } catch (error) {
-      alert('Upload failed. Please try again.');
+      console.error('Upload failed:', error);
+      setUploadError('Upload failed. Please try again.');
+      setTimeout(() => setUploadError(null), 5000);
     } finally {
       setIsUploading(false);
     }
   };
 
-  const handleDeleteFile = (fileName: string) => {
-    setUploadedFiles(prev => prev.filter(file => file.name !== fileName));
-    if (onFileDelete) {
-      onFileDelete(fileName);
+  const handleDeleteFile = async (fileName: string) => {
+    try {
+      // If we have a backend delete function, call it here
+      // await deleteFile(fileName);
+      
+      setUploadedFiles(prev => prev.filter(file => file.name !== fileName));
+      if (onFileDelete) {
+        onFileDelete(fileName);
+      }
+    } catch (error) {
+      console.error('Delete failed:', error);
+      setUploadError('Failed to delete file. Please try again.');
+      setTimeout(() => setUploadError(null), 5000);
     }
   };
 
@@ -189,6 +220,13 @@ const FileUpload: React.FC<FileUploadProps> = ({
           className="hidden"
         />
       </div>
+
+      {/* Error Message */}
+      {uploadError && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <p className="text-red-700 text-sm">{uploadError}</p>
+        </div>
+      )}
 
       {/* Upload Progress */}
       {isUploading && (

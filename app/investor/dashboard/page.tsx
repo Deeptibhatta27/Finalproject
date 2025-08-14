@@ -30,6 +30,7 @@ import InvestmentCard from '../../components/InvestmentCard';
 import OpportunityCard from '../../components/OpportunityCard';
 import MessageCard from '../../components/MessageCard'; // Import the new MessageCard component
 import ConfirmLogoutModal from '../../components/ConfirmLogoutModal';
+import PortalGuard from '../../components/PortalGuard';
 
 // Mock Data for Investment Portfolio (replace with real data later)
 const mockInvestments = [
@@ -37,8 +38,8 @@ const mockInvestments = [
     companyName: "TechFlowAI",
     companySector: "AI/ML",
     investmentStage: "Series B",
-    riskLevel: "Medium Risk",
-    status: "Active",
+    riskLevel: "Medium Risk" as const,
+    status: "Active" as const,
     investedDate: "Jan 2024",
     initialInvestment: "$500,000",
     currentValue: "$1,200,000",
@@ -47,15 +48,15 @@ const mockInvestments = [
     lastRound: "Series C",
     nextMilestone: "IPO Preparation",
     gainLoss: "Gain: $700,000",
-    performanceStatus: "Performing Well",
-    performanceColor: "green",
+    performanceStatus: "Performing Well" as const,
+    performanceColor: "green" as const,
   },
   {
     companyName: "HealthCore",
     companySector: "HealthTech",
     investmentStage: "Series A",
-    riskLevel: "High Risk",
-    status: "Active",
+    riskLevel: "High Risk" as const,
+    status: "Active" as const,
     investedDate: "Mar 2024",
     initialInvestment: "$300,000",
     currentValue: "$450,000",
@@ -64,14 +65,14 @@ const mockInvestments = [
     lastRound: "Series B",
     nextMilestone: "FDA Approval",
     gainLoss: "Gain: $150,000",
-    performanceStatus: "Performing Well",
-    performanceColor: "green",
+    performanceStatus: "Performing Well" as const,
+    performanceColor: "green" as const,
   },
   {
     companyName: "FinanceHub",
     companySector: "FinTech",
     investmentStage: "Seed",
-    riskLevel: "High Risk",
+    riskLevel: "High Risk" as const,
     status: "Monitoring",
     investedDate: "Nov 2023",
     initialInvestment: "$200,000",
@@ -88,7 +89,7 @@ const mockInvestments = [
     companyName: "EcoTrade",
     companySector: "E-commerce",
     investmentStage: "Series A",
-    riskLevel: "Low Risk",
+    riskLevel: "Low Risk" as const,
     status: "Active",
     investedDate: "Aug 2023",
     initialInvestment: "$400,000",
@@ -98,22 +99,22 @@ const mockInvestments = [
     lastRound: "Series B",
     nextMilestone: "International Expansion",
     gainLoss: "Gain: $320,000",
-    performanceStatus: "Performing Well",
-    performanceColor: "green",
+    performanceStatus: "Performing Well" as const,
+    performanceColor: "green" as const,
   },
   {
     companyName: "DataSync Pro",
-    companySector: "SaaS", // Corrected field
-    investmentStage: "Series B", // Corrected field
-    riskLevel: "Low Risk", // Corrected field
+    companySector: "SaaS",
+    investmentStage: "Series B",
+    riskLevel: "Low Risk" as const,
     status: "Exiting",
-    investedDate: "Feb 2023", // Corrected field
+    investedDate: "Feb 2023",
     initialInvestment: "$600,000",
     currentValue: "$1,800,000",
     ownership: "1.5%",
-    roi: "+200%", // Corrected field
-    lastRound: "Series C", // Corrected field
-    nextMilestone: "Acquisition Talks", // Corrected field
+    roi: "+200%",
+    lastRound: "Series C",
+    nextMilestone: "Acquisition Talks",
     gainLoss: "Gain: $1,200,000",
     performanceStatus: "Exit Opportunity",
     performanceColor: "purple",
@@ -165,7 +166,7 @@ const mockOpportunities = [
     location: "San Francisco, CA",
     description: "Developing next-gen quantum computing solutions for complex data analysis.",
     traction: "Pilot programs with 3 Fortune 500 companies.",
-    status: "Open",
+    status: "Open" as const,
   },
   {
     companyName: "GreenHarvest Robotics",
@@ -176,7 +177,7 @@ const mockOpportunities = [
     location: "Rural Iowa, USA",
     description: "Autonomous farming robots designed to optimize crop yield and reduce waste.",
     traction: "Successful deployment on 500+ acres, 30% efficiency increase.",
-    status: "Closing Soon",
+    status: "Closing Soon" as const,
   },
   {
     companyName: "EduStream VR",
@@ -187,7 +188,7 @@ const mockOpportunities = [
     location: "London, UK",
     description: "Immersive VR platform for K-12 education, making learning interactive and engaging.",
     traction: "10,000+ active users, partnerships with 5 school districts.",
-    status: "Open",
+    status: "Open" as const,
   },
   {
     companyName: "BioGen Therapeutics",
@@ -198,7 +199,7 @@ const mockOpportunities = [
     location: "Boston, MA",
     description: "Pioneering gene-editing therapies for previously untreatable genetic diseases.",
     traction: "Phase 1 clinical trials successfully completed, strong preclinical data.",
-    status: "Open",
+    status: "Open" as const,
   },
   {
     companyName: "AquaPure Solutions",
@@ -209,7 +210,7 @@ const mockOpportunities = [
     location: "Vancouver, Canada",
     description: "Innovative water purification systems for industrial and municipal applications.",
     traction: "Secured contracts with 2 major cities, patented filtration technology.",
-    status: "Closing Soon",
+    status: "Closing Soon" as const,
   },
 ];
 
@@ -272,6 +273,12 @@ export default function InvestorDashboardPage() {
     preferredSectors: ['AI/ML', 'HealthTech', 'FinTech'],
   });
 
+  // Search functionality state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+
   // Refs for the canvas elements
   const performanceChartRef = useRef<HTMLCanvasElement | null>(null);
   const allocationChartRef = useRef<HTMLCanvasElement | null>(null);
@@ -281,6 +288,67 @@ export default function InvestorDashboardPage() {
   const allocationChartInstance = useRef<Chart | null>(null);
 
   const router = useRouter();
+
+  // Search handler for startups
+  const handleStartupSearch = async (query: string) => {
+    setSearchQuery(query);
+    if (query.trim().length < 2) {
+      setSearchResults([]);
+      setShowSearchResults(false);
+      return;
+    }
+    
+    setIsSearching(true);
+    try {
+      // Make real API call to search for startups
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/accounts/search/startups/?query=${encodeURIComponent(query)}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+          'Content-Type': 'application/json',
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Startup search results:', data);
+        
+        if (data && data.results) {
+          setSearchResults(data.results);
+          setShowSearchResults(true);
+        }
+      }
+    } catch (error) {
+      console.error('Startup search failed:', error);
+      setSearchResults([]);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const handleStartupConnect = async (startupId: string) => {
+    try {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/accounts/connections/`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          startup: startupId,
+          investor: 'current_user_id', // This should come from auth context
+          message: `Hi! I'm interested in learning more about your startup and potential investment opportunities.`
+        })
+      });
+      
+      if (response.ok) {
+        alert('Connection request sent successfully!');
+        // Refresh search results or update UI
+      }
+    } catch (error) {
+      console.error('Failed to send connection request:', error);
+      alert('Failed to send connection request. Please try again.');
+    }
+  };
 
   useEffect(() => {
     // Client-side code to get and decode token
@@ -557,13 +625,13 @@ export default function InvestorDashboardPage() {
                   <MdDashboard className="mr-2 text-xl" />
                   Refresh
                 </button>
-                <button
-                  onClick={() => setActiveLink('Opportunities')}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-full flex items-center shadow-lg transition-all"
-                >
-                  <MdLightbulbOutline className="mr-2 text-xl" />
-                  Browse Opportunities
-                </button>
+              <button
+                onClick={() => setActiveLink('Opportunities')}
+                className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-full flex items-center shadow-lg transition-all"
+              >
+                <MdLightbulbOutline className="mr-2 text-xl" />
+                Browse Opportunities
+              </button>
               </div>
             </header>
 
@@ -721,15 +789,13 @@ export default function InvestorDashboardPage() {
               <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Search Companies</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Search Startups</label>
                     <input
                       type="text"
                       placeholder="Search by company name or industry..."
                       className="w-full p-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
-                      onChange={(e) => {
-                        // In a real app, this would filter opportunities
-                        console.log("Searching for:", e.target.value);
-                      }}
+                      value={searchQuery}
+                      onChange={(e) => handleStartupSearch(e.target.value)}
                     />
                   </div>
                   <div>
@@ -765,6 +831,52 @@ export default function InvestorDashboardPage() {
                 </div>
               </div>
             </div>
+
+            {/* Search Results Display */}
+            {showSearchResults && searchResults.length > 0 && (
+              <div className="max-w-4xl mx-auto mb-8">
+                <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-semibold text-gray-800">Search Results</h3>
+                    <button 
+                      onClick={() => setShowSearchResults(false)}
+                      className="text-sm text-gray-500 hover:text-gray-700"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {searchResults.map((startup: any, index: number) => (
+                      <div key={index} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                        <div className="flex items-start justify-between mb-3">
+                          <div>
+                            <h4 className="font-semibold text-gray-800">{startup.startup_name}</h4>
+                            <p className="text-sm text-gray-600">{startup.industry_sector}</p>
+                            <p className="text-xs text-gray-500">{startup.funding_stage}</p>
+                          </div>
+                          <div className="text-right">
+                            <span className="inline-block px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">
+                              {startup.funding_stage}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="text-sm text-gray-600 mb-3 line-clamp-2">{startup.company_description}</p>
+                        <div className="flex items-center justify-between text-xs text-gray-500 mb-3">
+                          <span>Team: {startup.team_size} people</span>
+                          <span>Founded: {startup.founded_date}</span>
+                        </div>
+                        <button
+                          onClick={() => handleStartupConnect(startup.id)}
+                          className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-4 rounded-md transition-colors"
+                        >
+                          Connect
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {mockOpportunities.map((opportunity, index) => (
@@ -1049,82 +1161,84 @@ export default function InvestorDashboardPage() {
   // Only use the part before @ if username looks like an email
   const displayName = userName.includes('@') ? userName.split('@')[0] : userName;
   return (
-    <div className="flex min-h-screen bg-gray-100">
-      {/* Sidebar */}
-      <aside className="w-64 bg-gray-800 text-white flex flex-col p-4 shadow-lg">
-        <div className="mb-8">
-          <Logo size="md" className="text-white" />
-          <p className="text-sm text-gray-400 mt-1">Investor Portal</p>
-        </div>
+    <PortalGuard portalType="investor">
+      <div className="flex min-h-screen bg-gray-50">
+        {/* Sidebar */}
+        <aside className="w-64 bg-gray-800 text-white flex flex-col p-4 shadow-lg">
+          <div className="mb-8">
+            <Logo size="md" className="text-white" />
+            <p className="text-sm text-gray-400 mt-1">Investor Portal</p>
+          </div>
 
-        <nav className="flex-grow">
-          <ul>
-            <li className={`mb-2 rounded-lg ${activeLink === 'Dashboard' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
-              <a href="#" className="flex items-center p-3 text-white" onClick={() => setActiveLink('Dashboard')}>
-                <MdDashboard className="mr-3 text-2xl" />
-                Dashboard
-              </a>
-            </li>
-            <li className={`mb-2 rounded-lg ${activeLink === 'Opportunities' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
-              <a href="#" className="flex items-center p-3 text-white" onClick={() => setActiveLink('Opportunities')}>
-                <MdLightbulbOutline className="mr-3 text-2xl" />
-                Opportunities
-              </a>
-            </li>
-            <li className={`mb-2 rounded-lg ${activeLink === 'Portfolio' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
-              <a href="#" className="flex items-center p-3 text-white" onClick={() => setActiveLink('Portfolio')}>
-                <MdOutlineAccountBalance className="mr-3 text-2xl" />
-                Portfolio
-              </a>
-            </li>
-            <li className={`mb-2 rounded-lg ${activeLink === 'Messages' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
-              <a href="#" className="flex items-center p-3 text-white" onClick={() => { 
-                setActiveLink('Messages'); 
-                setSelectedMessage(null); 
-                setReplyText(''); 
-              }}> {/* Reset selected message and reply text */}
-                <MdOutlineMail className="mr-3 text-2xl" />
-                Messages
-              </a>
-            </li>
-            <li className={`mb-2 rounded-lg ${activeLink === 'Profile' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
-              <a href="#" className="flex items-center p-3 text-white" onClick={() => setActiveLink('Profile')}>
-                <MdOutlinePerson className="mr-3 text-2xl" />
-                Profile
-              </a>
-            </li>
-          </ul>
-        </nav>
+          <nav className="flex-grow">
+            <ul>
+              <li className={`mb-2 rounded-lg ${activeLink === 'Dashboard' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
+                <a href="#" className="flex items-center p-3 text-white" onClick={() => setActiveLink('Dashboard')}>
+                  <MdDashboard className="mr-3 text-2xl" />
+                  Dashboard
+                </a>
+              </li>
+              <li className={`mb-2 rounded-lg ${activeLink === 'Opportunities' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
+                <a href="#" className="flex items-center p-3 text-white" onClick={() => setActiveLink('Opportunities')}>
+                  <MdLightbulbOutline className="mr-3 text-2xl" />
+                  Opportunities
+                </a>
+              </li>
+              <li className={`mb-2 rounded-lg ${activeLink === 'Portfolio' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
+                <a href="#" className="flex items-center p-3 text-white" onClick={() => setActiveLink('Portfolio')}>
+                  <MdOutlineAccountBalance className="mr-3 text-2xl" />
+                  Portfolio
+                </a>
+              </li>
+              <li className={`mb-2 rounded-lg ${activeLink === 'Messages' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
+                <a href="#" className="flex items-center p-3 text-white" onClick={() => { 
+                  setActiveLink('Messages'); 
+                  setSelectedMessage(null); 
+                  setReplyText(''); 
+                }}> {/* Reset selected message and reply text */}
+                  <MdOutlineMail className="mr-3 text-2xl" />
+                  Messages
+                </a>
+              </li>
+              <li className={`mb-2 rounded-lg ${activeLink === 'Profile' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
+                <a href="#" className="flex items-center p-3 text-white" onClick={() => setActiveLink('Profile')}>
+                  <MdOutlinePerson className="mr-3 text-2xl" />
+                  Profile
+                </a>
+              </li>
+            </ul>
+          </nav>
 
-        <div className="mt-auto">
-          <ul>
-            <li className={`mb-2 rounded-lg ${activeLink === 'Settings' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
-              <a href="#" className="flex items-center p-3 text-white" onClick={() => setActiveLink('Settings')}>
-                <MdOutlineSettings className="mr-3 text-2xl" />
-                Settings
-              </a>
-            </li>
-            <li className="hover:bg-gray-700 rounded-lg">
-              <button onClick={() => setShowLogoutModal(true)} className="flex items-center p-3 text-red-400 w-full text-left">
-                <MdOutlineExitToApp className="mr-3 text-2xl" />
-                Logout
-              </button>
-            </li>
-          </ul>
-        </div>
-      </aside>
+          <div className="mt-auto">
+            <ul>
+              <li className={`mb-2 rounded-lg ${activeLink === 'Settings' ? 'bg-blue-600' : 'hover:bg-gray-700'}`}>
+                <a href="#" className="flex items-center p-3 text-white" onClick={() => setActiveLink('Settings')}>
+                  <MdOutlineSettings className="mr-3 text-2xl" />
+                  Settings
+                </a>
+              </li>
+              <li className="hover:bg-gray-700 rounded-lg">
+                <button onClick={() => setShowLogoutModal(true)} className="flex items-center p-3 text-red-400 w-full text-left">
+                  <MdOutlineExitToApp className="mr-3 text-2xl" />
+                  Logout
+                </button>
+              </li>
+            </ul>
+          </div>
+        </aside>
 
-      <main className="flex-1 p-8 overflow-y-auto relative">
-        {renderContent()}
-        <ConfirmLogoutModal
-          open={showLogoutModal}
-          onClose={() => setShowLogoutModal(false)}
-          onConfirm={() => {
-            setShowLogoutModal(false);
-            handleLogout();
-          }}
-        />
-      </main>
-    </div>
+        <main className="flex-1 p-8 overflow-y-auto relative">
+          {renderContent()}
+          <ConfirmLogoutModal
+            open={showLogoutModal}
+            onClose={() => setShowLogoutModal(false)}
+            onConfirm={() => {
+              setShowLogoutModal(false);
+              handleLogout();
+            }}
+          />
+        </main>
+      </div>
+    </PortalGuard>
   );
 }

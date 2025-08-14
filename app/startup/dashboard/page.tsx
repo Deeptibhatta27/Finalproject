@@ -33,6 +33,9 @@ import ConfirmLogoutModal from '../../components/ConfirmLogoutModal';
 import FileUpload from '../../components/FileUpload';
 import AddInvestorModal from '../../components/AddInvestorModal';
 import AddFundingRoundModal from '../../components/AddFundingRoundModal';
+import PitchDeckViewer from '../../components/PitchDeckViewer';
+import PortalGuard from '../../components/PortalGuard';
+import { apiCall, API_ENDPOINTS, uploadFile, downloadFile } from '../../config/api';
 
 export default function StartupDashboardPage() {
   const [activeLink, setActiveLink] = useState('Dashboard');
@@ -50,6 +53,8 @@ export default function StartupDashboardPage() {
   // Modal states
   const [showAddInvestorModal, setShowAddInvestorModal] = useState(false);
   const [showAddFundingModal, setShowAddFundingModal] = useState(false);
+  const [showPitchDeckViewer, setShowPitchDeckViewer] = useState(false);
+  const [selectedPitchDeck, setSelectedPitchDeck] = useState<any>(null);
   
   // Data states
   const [investors, setInvestors] = useState([
@@ -66,10 +71,10 @@ export default function StartupDashboardPage() {
   ]);
   
   const [pitchDeckFiles, setPitchDeckFiles] = useState([
-    { name: 'Startup_Pitch_Deck_v3.2.pdf', date: '2 weeks ago', size: '12.4 MB', url: '#' },
-    { name: 'Startup_Pitch_Deck_v3.1.pdf', date: '1 month ago', size: '12.1 MB', url: '#' },
-    { name: 'Startup_Pitch_Deck_v3.0.pdf', date: '2 months ago', size: '11.8 MB', url: '#' },
-    { name: 'Startup_Pitch_Deck_v2.9.pdf', date: '3 months ago', size: '11.5 MB', url: '#' },
+    { name: 'Startup_Pitch_Deck_v3.2.pdf', date: '2 weeks ago', size: '12.4 MB', url: '#', id: '1' },
+    { name: 'Startup_Pitch_Deck_v3.1.pdf', date: '1 month ago', size: '12.1 MB', url: '#', id: '2' },
+    { name: 'Startup_Pitch_Deck_v3.0.pdf', date: '2 months ago', size: '11.8 MB', url: '#', id: '3' },
+    { name: 'Startup_Pitch_Deck_v2.9.pdf', date: '3 months ago', size: '11.5 MB', url: '#', id: '4' },
   ]);
   
   const router = useRouter();
@@ -93,6 +98,46 @@ export default function StartupDashboardPage() {
     }
     setIsLoading(false);
   }, [router]);
+
+  // Load initial data from backend
+  useEffect(() => {
+    const loadInitialData = async () => {
+      if (!isLoading) {
+        try {
+          // Load dashboard metrics
+          const metricsResponse = await apiCall(API_ENDPOINTS.STARTUP_METRICS);
+          console.log('Dashboard metrics loaded:', metricsResponse);
+          
+          // Load investors
+          const investorsResponse = await apiCall(API_ENDPOINTS.INVESTORS);
+          if (investorsResponse.results) {
+            setInvestors(investorsResponse.results);
+          }
+          console.log('Investors loaded:', investorsResponse);
+          
+          // Load funding rounds
+          const fundingResponse = await apiCall(API_ENDPOINTS.FUNDING_ROUNDS);
+          if (fundingResponse.results) {
+            setFundingRounds(fundingResponse.results);
+          }
+          console.log('Funding rounds loaded:', fundingResponse);
+          
+          // Load pitch decks
+          const pitchDecksResponse = await apiCall(API_ENDPOINTS.PITCH_DECKS);
+          if (pitchDecksResponse.results) {
+            setPitchDeckFiles(pitchDecksResponse.results);
+          }
+          console.log('Pitch decks loaded:', pitchDecksResponse);
+          
+        } catch (error) {
+          console.error('Failed to load initial data:', error);
+          // Continue with mock data if backend is not available
+        }
+      }
+    };
+
+    loadInitialData();
+  }, [isLoading]);
 
   const handleLogout = () => {
     localStorage.removeItem('authToken');
@@ -123,63 +168,219 @@ export default function StartupDashboardPage() {
   };
 
   // Handler functions for modals and actions
-  const handleAddInvestor = (investorData: any) => {
-    const newInvestor = {
-      name: investorData.company,
-      type: investorData.type,
-      contact: 'Just now',
-      status: 'New Contact'
-    };
-    setInvestors([newInvestor, ...investors]);
-    alert(`Investor ${investorData.name} from ${investorData.company} added successfully!`);
+  const handleAddInvestor = async (investorData: any) => {
+    try {
+      // Make real API call to add investor
+      const response = await apiCall(API_ENDPOINTS.ADD_INVESTOR, {
+        method: 'POST',
+        body: JSON.stringify(investorData)
+      });
+
+      const newInvestor = {
+        name: investorData.company,
+        type: investorData.type,
+        contact: 'Just now',
+        status: 'New Contact'
+      };
+      setInvestors([newInvestor, ...investors]);
+      
+      // Show success message
+      console.log('Investor added successfully:', response);
+    } catch (error) {
+      console.error('Failed to add investor:', error);
+      // You could add a toast notification here
+    }
   };
 
-  const handleAddFundingRound = (fundingData: any) => {
-    const newRound = {
-      title: fundingData.title,
-      amount: fundingData.targetAmount,
-      progress: '0%',
-      status: fundingData.status,
-      investors: 0
-    };
-    setFundingRounds([newRound, ...fundingRounds]);
-    alert(`Funding round "${fundingData.title}" created successfully!`);
+  const handleAddFundingRound = async (fundingData: any) => {
+    try {
+      // Make real API call to add funding round
+      const response = await apiCall(API_ENDPOINTS.ADD_FUNDING_ROUND, {
+        method: 'POST',
+        body: JSON.stringify(fundingData)
+      });
+
+      const newRound = {
+        title: fundingData.title,
+        amount: fundingData.targetAmount,
+        progress: '0%',
+        status: fundingData.status,
+        investors: 0
+      };
+      setFundingRounds([newRound, ...fundingRounds]);
+      
+      // Show success message
+      console.log('Funding round created successfully:', response);
+    } catch (error) {
+      console.error('Failed to create funding round:', error);
+      // You could add a toast notification here
+    }
   };
 
-  const handleFileUpload = (file: File) => {
-    const newFile = {
-      name: file.name,
-      date: 'Just now',
-      size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-      url: URL.createObjectURL(file)
-    };
-    setPitchDeckFiles([newFile, ...pitchDeckFiles]);
-    alert(`File "${file.name}" uploaded successfully!`);
+  const handleFileUpload = async (file: File) => {
+    try {
+      // Make real API call to upload file
+      const response = await uploadFile(API_ENDPOINTS.UPLOAD_PITCH_DECK, file);
+      
+      const newFile = {
+        name: file.name,
+        date: 'Just now',
+        size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+        url: response.fileUrl || URL.createObjectURL(file),
+        id: response.fileId
+      };
+      setPitchDeckFiles([newFile, ...pitchDeckFiles]);
+      
+      // Show success message
+      console.log('File uploaded successfully:', response);
+    } catch (error) {
+      console.error('Failed to upload file:', error);
+      // You could add a toast notification here
+    }
   };
 
-  const handleFileDelete = (fileName: string) => {
-    setPitchDeckFiles(prev => prev.filter(file => file.name !== fileName));
-    alert(`File "${fileName}" deleted successfully!`);
+  const handleFileDelete = async (fileName: string) => {
+    try {
+      // Find the file to get its ID
+      const fileToDelete = pitchDeckFiles.find(f => f.name === fileName);
+      
+      if (fileToDelete?.id) {
+        // Make real API call to delete file
+        await apiCall(`${API_ENDPOINTS.DELETE_PITCH_DECK}${fileToDelete.id}/`, {
+          method: 'DELETE'
+        });
+      }
+      
+      setPitchDeckFiles(prev => prev.filter(file => file.name !== fileName));
+      console.log('File deleted successfully');
+    } catch (error) {
+      console.error('Failed to delete file:', error);
+      // You could add a toast notification here
+    }
   };
 
-  const handleFileDownload = (fileName: string) => {
-    alert(`Downloading "${fileName}"... (This would trigger a real download in production)`);
+  const handleFileDownload = async (fileName: string) => {
+    try {
+      const fileToDownload = pitchDeckFiles.find(f => f.name === fileName);
+      
+      if (fileToDownload?.id) {
+        // Make real API call to download file
+        await downloadFile(`${API_ENDPOINTS.DOWNLOAD_PITCH_DECK}${fileToDownload.id}/`, fileName);
+      } else {
+        // Fallback to direct download if no ID
+        const link = document.createElement('a');
+        link.href = fileToDownload?.url || '#';
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+      
+      console.log('File download started');
+    } catch (error) {
+      console.error('Failed to download file:', error);
+      // You could add a toast notification here
+    }
   };
 
   const handleFilePreview = (fileName: string) => {
-    alert(`Previewing "${fileName}"... (This would open a preview in production)`);
+    const fileToPreview = pitchDeckFiles.find(f => f.name === fileName);
+    if (fileToPreview) {
+      setSelectedPitchDeck(fileToPreview);
+      setShowPitchDeckViewer(true);
+    }
   };
 
-  const handleBrowseInvestors = () => {
-    alert('Opening investor directory... (This would navigate to investor listings)');
+  const handleBrowseInvestors = async () => {
+    try {
+      // Make real API call to get investor directory
+      const response = await apiCall(API_ENDPOINTS.INVESTORS);
+      console.log('Investor directory loaded:', response);
+      
+      // You could navigate to a new page or open a modal with the data
+      // For now, we'll just log it
+    } catch (error) {
+      console.error('Failed to load investor directory:', error);
+    }
   };
 
-  const handleViewDetails = (type: string, data: any) => {
-    alert(`Viewing details for ${type}: ${data.title || data.name}`);
+  const handleViewDetails = async (type: string, data: any) => {
+    try {
+      // Make real API call to get detailed information
+      let endpoint = '';
+      switch (type) {
+        case 'funding progress':
+          endpoint = API_ENDPOINTS.STARTUP_METRICS;
+          break;
+        case 'investor engagement':
+          endpoint = API_ENDPOINTS.STARTUP_ACTIVITY;
+          break;
+        case 'funding round':
+          endpoint = `${API_ENDPOINTS.FUNDING_ROUNDS}${data.id || ''}/`;
+          break;
+        default:
+          endpoint = API_ENDPOINTS.STARTUP_DASHBOARD;
+      }
+      
+      const response = await apiCall(endpoint);
+      console.log(`Details for ${type}:`, response);
+      
+      // You could open a detailed modal or navigate to a new page
+    } catch (error) {
+      console.error(`Failed to load details for ${type}:`, error);
+    }
   };
 
-  const handleSearch = (query: string) => {
-    alert(`Searching for: ${query}`);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+
+  const handleSearch = async (query: string) => {
+    setSearchQuery(query);
+    if (query.trim().length < 2) {
+      setSearchResults([]);
+      setShowSearchResults(false);
+      return;
+    }
+    
+    setIsSearching(true);
+    try {
+      // Make real API call to search for investors
+      const response = await apiCall(`${API_ENDPOINTS.SEARCH_INVESTORS}?query=${encodeURIComponent(query)}`);
+      console.log('Investor search results:', response);
+      
+      if (response && response.results) {
+        setSearchResults(response.results);
+        setShowSearchResults(true);
+      }
+    } catch (error) {
+      console.error('Investor search failed:', error);
+      setSearchResults([]);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const handleInvestorConnect = async (investorId: string) => {
+    try {
+      const response = await apiCall(API_ENDPOINTS.CONNECTIONS, {
+        method: 'POST',
+        body: JSON.stringify({
+          investor: investorId,
+          startup: 'current_user_id', // This should come from auth context
+          message: `Hi! I'm interested in connecting with you about potential investment opportunities.`
+        })
+      });
+      
+      if (response) {
+        alert('Connection request sent successfully!');
+        // Refresh search results or update UI
+      }
+    } catch (error) {
+      console.error('Failed to send connection request:', error);
+      alert('Failed to send connection request. Please try again.');
+    }
   };
 
   const renderContent = () => {
@@ -201,10 +402,16 @@ export default function StartupDashboardPage() {
                   <MdSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                   <input
                     type="text"
-                    placeholder="Search..."
+                    placeholder="Search investors..."
                     className="pl-10 pr-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    value={searchQuery}
                     onChange={(e) => handleSearch(e.target.value)}
                   />
+                  {isSearching && (
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
+                    </div>
+                  )}
                 </div>
                 <button className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 relative">
                   <MdNotificationsNone className="text-xl" />
@@ -219,6 +426,50 @@ export default function StartupDashboardPage() {
                 </button>
               </div>
             </div>
+
+            {/* Search Results Display */}
+            {showSearchResults && searchResults.length > 0 && (
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-800">Search Results</h3>
+                  <button 
+                    onClick={() => setShowSearchResults(false)}
+                    className="text-sm text-gray-500 hover:text-gray-700"
+                  >
+                    <MdClose className="text-xl" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {searchResults.map((investor: any, index: number) => (
+                    <div key={index} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                      <div className="flex items-start justify-between mb-3">
+                        <div>
+                          <h4 className="font-semibold text-gray-800">{investor.user?.first_name} {investor.user?.last_name}</h4>
+                          <p className="text-sm text-gray-600">{investor.investment_firm}</p>
+                          <p className="text-xs text-gray-500">{investor.position}</p>
+                        </div>
+                        <div className="text-right">
+                          <span className="inline-block px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
+                            {investor.investor_type}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-sm text-gray-600 mb-3 line-clamp-2">{investor.bio}</p>
+                      <div className="flex items-center justify-between text-xs text-gray-500 mb-3">
+                        <span>Investment: {investor.investment_range_display}</span>
+                        <span>{investor.preferred_sectors?.join(', ')}</span>
+                      </div>
+                      <button
+                        onClick={() => handleInvestorConnect(investor.id)}
+                        className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-4 rounded-md transition-colors"
+                      >
+                        Connect
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {[
@@ -290,7 +541,15 @@ export default function StartupDashboardPage() {
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-lg font-semibold text-gray-800">Recent Activity</h3>
                 <button 
-                  onClick={() => alert('Opening full activity log...')}
+                  onClick={async () => {
+                    try {
+                      const response = await apiCall(API_ENDPOINTS.STARTUP_ACTIVITY);
+                      console.log('Full activity log loaded:', response);
+                      // You could open a modal or navigate to activity page
+                    } catch (error) {
+                      console.error('Failed to load activity log:', error);
+                    }
+                  }}
                   className="text-sm text-blue-600 hover:underline"
                 >
                   View all
@@ -311,7 +570,16 @@ export default function StartupDashboardPage() {
                       </p>
                     </div>
                     <button 
-                      onClick={() => alert(`Viewing details for ${["Tech Ventures", "Capital Partners", "Angel Group"][item-1]} interest`)}
+                      onClick={async () => {
+                        try {
+                          const investorName = ["Tech Ventures", "Capital Partners", "Angel Group"][item-1];
+                          const response = await apiCall(`${API_ENDPOINTS.INVESTORS}?search=${encodeURIComponent(investorName)}`);
+                          console.log(`Details for ${investorName} interest:`, response);
+                          // You could open a detailed modal
+                        } catch (error) {
+                          console.error('Failed to load investor details:', error);
+                        }
+                      }}
                       className="text-blue-600 text-sm font-medium hover:underline"
                     >
                       View
@@ -449,6 +717,7 @@ export default function StartupDashboardPage() {
               maxSize={50}
               placeholder="Upload your pitch deck"
               className="bg-white p-6 rounded-xl shadow-sm"
+              uploadEndpoint={API_ENDPOINTS.UPLOAD_PITCH_DECK}
             />
 
             {/* Existing Files */}
@@ -498,7 +767,15 @@ export default function StartupDashboardPage() {
                 <p className="text-gray-500">Communicate with investors</p>
               </div>
               <button 
-                onClick={() => alert('Opening new message composer... (This would open a message form in production)')}
+                onClick={async () => {
+                  try {
+                    // You could open a message composer modal here
+                    // For now, we'll just log that the button was clicked
+                    console.log('Opening new message composer...');
+                  } catch (error) {
+                    console.error('Failed to open message composer:', error);
+                  }
+                }}
                 className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg flex items-center gap-2 shadow-md transition-all"
               >
                 <MdAdd className="text-xl" />
@@ -682,7 +959,31 @@ export default function StartupDashboardPage() {
               <div className="p-6">
                 <div className="flex justify-end">
                   <button 
-                    onClick={() => alert('Profile changes saved successfully! (This would update the backend in production)')}
+                    onClick={async () => {
+                      try {
+                        // Get form data and make API call
+                        const formData = {
+                          // You would collect form data here
+                          name: displayName,
+                          email: userName.includes('@') ? userName : 'user@example.com',
+                          position: 'Founder & CEO',
+                          phone: '+1 (555) 123-4567',
+                          company: 'Tech Startup Inc.',
+                          industry: 'Software',
+                          founded: '2020-01-15',
+                          website: 'https://techstartup.com'
+                        };
+                        
+                        const response = await apiCall(API_ENDPOINTS.UPDATE_STARTUP_PROFILE, {
+                          method: 'PUT',
+                          body: JSON.stringify(formData)
+                        });
+                        
+                        console.log('Profile updated successfully:', response);
+                      } catch (error) {
+                        console.error('Failed to update profile:', error);
+                      }
+                    }}
                     className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg shadow-md transition-all"
                   >
                     Save Changes
@@ -753,7 +1054,26 @@ export default function StartupDashboardPage() {
                     Cancel
                   </button>
                   <button 
-                    onClick={() => alert('Settings saved successfully! (This would update the backend in production)')}
+                    onClick={async () => {
+                      try {
+                        // Get form data and make API call
+                        const formData = {
+                          emailNotifications: true,
+                          pushNotifications: true,
+                          investmentAlerts: true,
+                          // You would collect other settings here
+                        };
+                        
+                        const response = await apiCall(API_ENDPOINTS.UPDATE_STARTUP_PROFILE, {
+                          method: 'PATCH',
+                          body: JSON.stringify(formData)
+                        });
+                        
+                        console.log('Settings saved successfully:', response);
+                      } catch (error) {
+                        console.error('Failed to save settings:', error);
+                      }
+                    }}
                     className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg shadow-md transition-all"
                   >
                     Save Settings
@@ -770,95 +1090,107 @@ export default function StartupDashboardPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      {/* Sidebar */}
-      <aside className="w-64 bg-gray-800 text-white flex flex-col border-r border-gray-700">
-        <div className="p-6 pb-4">
-          <Logo size="md" className="text-white" />
-          <p className="text-xs text-gray-400 mt-2 font-medium">STARTUP PORTAL</p>
-        </div>
+    <PortalGuard portalType="startup">
+      <div className="flex min-h-screen bg-gray-50">
+        {/* Sidebar */}
+        <aside className="w-64 bg-gray-800 text-white flex flex-col border-r border-gray-700">
+          <div className="p-6 pb-4">
+            <Logo size="md" className="text-white" />
+            <p className="text-xs text-gray-400 mt-2 font-medium">STARTUP PORTAL</p>
+          </div>
 
-        <nav className="flex-grow px-4">
-          <ul className="space-y-1">
-            {[
-              { name: 'Dashboard', icon: <MdDashboard className="text-xl" /> },
-              { name: 'Investors', icon: <MdPeopleOutline className="text-xl" /> },
-              { name: 'Funding', icon: <MdAttachMoney className="text-xl" /> },
-              { name: 'Pitch Deck', icon: <MdDescription className="text-xl" /> },
-              { name: 'Messages', icon: <MdOutlineMail className="text-xl" /> },
-              { name: 'Profile', icon: <MdOutlinePerson className="text-xl" /> },
-            ].map((item) => (
-              <li key={item.name}>
+          <nav className="flex-grow px-4">
+            <ul className="space-y-1">
+              {[
+                { name: 'Dashboard', icon: <MdDashboard className="text-xl" /> },
+                { name: 'Investors', icon: <MdPeopleOutline className="text-xl" /> },
+                { name: 'Funding', icon: <MdAttachMoney className="text-xl" /> },
+                { name: 'Pitch Deck', icon: <MdDescription className="text-xl" /> },
+                { name: 'Messages', icon: <MdOutlineMail className="text-xl" /> },
+                { name: 'Profile', icon: <MdOutlinePerson className="text-xl" /> },
+              ].map((item) => (
+                <li key={item.name}>
+                  <button
+                    onClick={() => setActiveLink(item.name)}
+                    className={`w-full flex items-center gap-3 p-3 rounded-lg text-sm font-medium transition-colors ${
+                      activeLink === item.name
+                        ? 'bg-blue-600 text-white'
+                        : 'text-gray-300 hover:bg-gray-700 hover:text-white'
+                    }`}
+                  >
+                    {item.icon}
+                    {item.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="p-4 border-t border-gray-700">
+            <ul className="space-y-1">
+              <li>
                 <button
-                  onClick={() => setActiveLink(item.name)}
+                  onClick={() => setActiveLink('Settings')}
                   className={`w-full flex items-center gap-3 p-3 rounded-lg text-sm font-medium transition-colors ${
-                    activeLink === item.name
+                    activeLink === 'Settings'
                       ? 'bg-blue-600 text-white'
                       : 'text-gray-300 hover:bg-gray-700 hover:text-white'
                   }`}
                 >
-                  {item.icon}
-                  {item.name}
+                  <MdOutlineSettings className="text-xl" />
+                  Settings
                 </button>
               </li>
-            ))}
-          </ul>
-        </nav>
+              <li>
+                <button
+                  onClick={() => setShowLogoutModal(true)}
+                  className="w-full flex items-center gap-3 p-3 rounded-lg text-sm font-medium text-red-300 hover:bg-gray-700 hover:text-red-400 transition-colors"
+                >
+                  <MdOutlineExitToApp className="text-xl" />
+                  Logout
+                </button>
+              </li>
+            </ul>
+          </div>
+        </aside>
 
-        <div className="p-4 border-t border-gray-700">
-          <ul className="space-y-1">
-            <li>
-              <button
-                onClick={() => setActiveLink('Settings')}
-                className={`w-full flex items-center gap-3 p-3 rounded-lg text-sm font-medium transition-colors ${
-                  activeLink === 'Settings'
-                    ? 'bg-blue-600 text-white'
-                    : 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                }`}
-              >
-                <MdOutlineSettings className="text-xl" />
-                Settings
-              </button>
-            </li>
-            <li>
-              <button
-                onClick={() => setShowLogoutModal(true)}
-                className="w-full flex items-center gap-3 p-3 rounded-lg text-sm font-medium text-red-300 hover:bg-gray-700 hover:text-red-400 transition-colors"
-              >
-                <MdOutlineExitToApp className="text-xl" />
-                Logout
-              </button>
-            </li>
-          </ul>
-        </div>
-      </aside>
+        {/* Main Content */}
+        <main className="flex-1 p-6 overflow-y-auto">
+          {renderContent()}
+          <ConfirmLogoutModal
+            open={showLogoutModal}
+            onClose={() => setShowLogoutModal(false)}
+            onConfirm={() => {
+              setShowLogoutModal(false);
+              handleLogout();
+            }}
+          />
 
-      {/* Main Content */}
-      <main className="flex-1 p-6 overflow-y-auto">
-        {renderContent()}
-        <ConfirmLogoutModal
-          open={showLogoutModal}
-          onClose={() => setShowLogoutModal(false)}
-          onConfirm={() => {
-            setShowLogoutModal(false);
-            handleLogout();
-          }}
-        />
+          {/* Add Investor Modal */}
+          <AddInvestorModal
+            isOpen={showAddInvestorModal}
+            onClose={() => setShowAddInvestorModal(false)}
+            onAdd={handleAddInvestor}
+          />
 
-        {/* Add Investor Modal */}
-        <AddInvestorModal
-          isOpen={showAddInvestorModal}
-          onClose={() => setShowAddInvestorModal(false)}
-          onAdd={handleAddInvestor}
-        />
+          {/* Add Funding Round Modal */}
+          <AddFundingRoundModal
+            isOpen={showAddFundingModal}
+            onClose={() => setShowAddFundingModal(false)}
+            onAdd={handleAddFundingRound}
+          />
 
-        {/* Add Funding Round Modal */}
-        <AddFundingRoundModal
-          isOpen={showAddFundingModal}
-          onClose={() => setShowAddFundingModal(false)}
-          onAdd={handleAddFundingRound}
-        />
-      </main>
-    </div>
+          {/* Pitch Deck Viewer Modal */}
+          <PitchDeckViewer
+            isOpen={showPitchDeckViewer}
+            onClose={() => {
+              setShowPitchDeckViewer(false);
+              setSelectedPitchDeck(null);
+            }}
+            file={selectedPitchDeck}
+          />
+        </main>
+      </div>
+    </PortalGuard>
   );
 }

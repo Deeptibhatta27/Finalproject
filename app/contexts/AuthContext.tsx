@@ -2,23 +2,14 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { decodeJWTToken, isTokenValid, getUserRole } from '../utils/auth';
+import { decodeJWTToken, isTokenValid } from '../utils/auth';
+import { getRedirectUrl, validatePortalAccess } from '../config/api';
 
 interface User {
-  id: number;
+  id: string;
   username: string;
   email: string;
-  role: string;
-  firstName?: string;
-  lastName?: string;
-  investmentFirm?: string;
-  investmentRange?: string;
-  preferredSectors?: string;
-  founderName?: string;
-  startupName?: string;
-  industrySector?: string;
-  fundingStage?: string;
-  companyDescription?: string;
+  role: 'investor' | 'startup' | 'admin';
 }
 
 interface AuthContextType {
@@ -27,20 +18,10 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
   register: (userData: any, role: 'investor' | 'startup') => Promise<boolean>;
-  isAuthenticated: boolean;
-  isInvestor: boolean;
-  isStartup: boolean;
+  validateAccess: (portalType: 'investor' | 'startup') => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -59,7 +40,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const payload = decodeJWTToken(token);
         if (payload) {
           setUser({
-            id: payload.user_id,
+            id: payload.user_id || payload.userId,
             username: payload.username,
             email: payload.email || payload.username,
             role: payload.role,
@@ -88,12 +69,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         localStorage.setItem('authToken', data.access);
         const payload = decodeJWTToken(data.access);
         if (payload) {
-          setUser({
-            id: payload.user_id,
+          const userData = {
+            id: payload.user_id || payload.userId,
             username: payload.username,
             email: payload.email || payload.username,
             role: payload.role,
-          });
+          };
+          setUser(userData);
+          
+          // Redirect based on role
+          const redirectUrl = getRedirectUrl(userData.role);
+          router.push(redirectUrl);
         }
         return true;
       }
@@ -112,7 +98,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const register = async (userData: any, role: 'investor' | 'startup'): Promise<boolean> => {
     try {
-      const endpoint = role === 'investor'
+      const endpoint = role === 'investor' 
         ? 'http://localhost:8000/api/accounts/register/investor/'
         : 'http://localhost:8000/api/accounts/register/startup/';
 
@@ -124,27 +110,36 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         body: JSON.stringify(userData),
       });
 
-      return response.ok;
+      const data = await response.json();
+
+      if (response.ok) {
+        // Registration successful, redirect to login
+        router.push('/login');
+        return true;
+      }
+      return false;
     } catch (error) {
       console.error('Registration error:', error);
       return false;
     }
   };
 
-  const value: AuthContextType = {
-    user,
-    loading,
-    login,
-    logout,
-    register,
-    isAuthenticated: !!user,
-    isInvestor: user?.role === 'investor',
-    isStartup: user?.role === 'startup',
+  const validateAccess = (portalType: 'investor' | 'startup'): boolean => {
+    if (!user) return false;
+    return validatePortalAccess(user.role, portalType);
   };
 
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider value={{ user, loading, login, logout, register, validateAccess }}>
       {children}
     </AuthContext.Provider>
   );
+};
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
 }; 
